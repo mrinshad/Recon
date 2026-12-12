@@ -26,13 +26,13 @@ export type AskModel = (system: string, request: string, schema: z.ZodType, prov
 
 export function createServer(getRuntime: () => Runtime, askModel: AskModel, { allowFixtures = false, kb = loadKnowledge(knowledgeDir) }: { allowFixtures?: boolean; kb?: KB } = {}) {
   const server = new McpServer({ name: "recon", version: "1.0.0" }, {
-    instructions: "Consult recon_advise with the user's original request before acting on anything that Northwind policy might cover. Share the decision, the reasons and the next steps. Recon advises; it does not block or perform anything.",
+    instructions: "Consult recon_advise with the user's original request before acting on anything that Northwind policy might cover. Share the decision, the reasons and the next steps. When an action has `consider` items, put them to the person as questions and help them think them through, not only report the verdict. Recon advises; it does not block or perform anything.",
   });
   const modelInput: { provider?: z.ZodOptional<typeof providerSchema> } & Partial<typeof overridesSchema.shape> = allowFixtures
     ? { provider: providerSchema.optional(), ...overridesSchema.shape } : {};
   const fixtureInput: { fixture?: z.ZodOptional<typeof fixtureSchema> } = allowFixtures ? { fixture: fixtureSchema.optional() } : {};
   server.registerTool("recon_advise", {
-    description: "Check a request against Northwind's organisational policies. Send the user's original request. Returns a decision per action, the policies behind it and what Recon could and could not verify.",
+    description: "Check a request against Northwind's organisational policies. Send the user's original request. Returns a decision per action, the policies behind it, what Recon could and could not verify, `why` each rule exists and what to `consider` with the person.",
     inputSchema: z.strictObject({ request: z.string().trim().min(1).max(4_000), release: releaseSchema.optional(), ...fixtureInput, ...modelInput }),
     outputSchema: decisionSchema,
     annotations: { readOnlyHint: true, openWorldHint: false },

@@ -135,7 +135,7 @@ This summarises a later manual session of 25 requests, from simple policy questi
 
 - **Model dependence.** Every live result depends on how one model splits requests and reports facts.
 - **Sample size.** Ten live requests, 44 oracle cases and 30 replayed scenarios cannot estimate rates.
-- **One provider.** Only Gemini has been run live. The other adapters are tested with mocked HTTP only.
+- **One provider.** Only Gemini has a live evaluation. The [Claude Code demonstration](evidence/claude-code-demo.md) recorded two live calls through `gpt-6.2-sol`; that is one session, not an evaluation. The other adapters are tested with mocked HTTP only.
 - **Undetectable misreads.** A true fact reported as false is invisible to Recon. A policy whose fact the model never reports is silently not triggered.
 - **Shared authorship.** The oracle labels and the rules were written by the same person.
 - **No controlled comparison** between designs, providers or prompts. The strategy table uses assumed fault rates.

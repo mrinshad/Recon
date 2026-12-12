@@ -124,7 +124,7 @@ test("Maya's Friday release: why the rule exists, what to do, and what to think 
   assert.equal(result.decision, "approval_required");
   assert.deepEqual(action.steps, ["Get sign-off from whoever is on call."]);
   assert.match(action.why.join(" "), /adopted the sign-off after a release left billing broken/);
-  assert.deepEqual(action.consider, ["Before releasing, confirm what changed, how you will verify it, and how you would roll it back."]);
+  assert.deepEqual(action.consider, ["Before releasing, think through impact, verification and recovery. What changed, and which customers, data or billing could it affect if it is wrong? How will you confirm it works once it is live, not only before? How would you roll it back, and who would notice and act if it broke after you had gone home?"]);
   assert.match(result.reason, /^FRIDAY-SIGNOFF requires sign-off from whoever is on call\. Recon has no verified record of it\.$/);
   assert.doesNotMatch(JSON.stringify(result), /Obtain:/);
 });

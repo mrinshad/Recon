@@ -1,10 +1,10 @@
 # Recon
 
-**Status:** a foundational, local-first, open-source reference implementation of an organisationally aware LLM harness. It is not a production compliance platform.
+**Status:** a foundational, local-first, open-source reference implementation of an organisationally aware LLM harness. It is not a production compliance platform. A 47-policy example catalogue and five provider adapters show how far the design stretches, not how proven it is: there is no identity, approval source or enforcement, the rules and their test labels share one author, and the live evidence is small.
 
 ## What is Recon?
 
-Recon sits between an AI assistant and a company's written policies. Before an assistant helps with a task that affects the company, it calls Recon through MCP. Recon checks the request against the policies and returns a decision, the evidence for it, and the next steps.
+Recon gives an AI assistant access to a company's written policies. Before helping with a task that affects the company, the assistant can call Recon through MCP. Recon checks the request text it is sent against the policies and returns a decision, the evidence for it, and the next steps.
 
 Policies are Markdown files. The rules that make them checkable are JSON files with CEL expressions, next to the Markdown. The example company, Northwind, is fictional. Its policies are in `knowledge/northwind/`, and 36 of its 47 policies have executable rules.
 
@@ -139,6 +139,8 @@ For Claude Desktop or Cursor, add this entry to the client's MCP configuration. 
 
 `recon_advise` takes `request` and an optional `release`, and makes one model call. `recon_simulate_release` takes `environment`, `releaseId` and `attributes` and makes no model call. Over stdio it evaluates the attributes you give it against the server clock and no approval records. The mock clock and approvals come only from the Playground's Simulation fixtures. Neither accepts a clock, an approval record, or an API key. The tool descriptions ask the assistant to call Recon before company-affecting work, but only an assistant that follows that instruction will do so.
 
+The boundary is narrow. Recon sees only the request text and optional `release` that the assistant sends, which may be a paraphrase. It does not see the code, the diff, the conversation or the other tools, and it cannot stop any of them. It also asks the assistant to work through the `consider` items with the person, which it cannot check.
+
 ## Configuring model providers
 
 The server reads `.env` at startup. The file is git-ignored. `RECON_PROVIDER` is one of `codex` (the default), `openai`, `gemini`, `anthropic`, or `compatible`.
@@ -153,7 +155,7 @@ The server reads `.env` at startup. The file is git-ignored. `RECON_PROVIDER` is
 
 Other settings are `RECON_TIME_ZONE` (default `UTC`, which decides what "Friday" means), `RECON_PORT`, and `RECON_LIVE_CALL_BUDGET`, an opt-in guard for paid evaluation runs.
 
-The Playground's Settings dialog sets the provider, key and model for each request. Select Fetch models to list the models a key can use; this calls `POST /api/models`. Only Gemini has been run against a live provider in this release. The other adapters are tested offline with mocked HTTP.
+The Playground's Settings dialog sets the provider, key and model for each request. Select Fetch models to list the models a key can use; this calls `POST /api/models`. Only Gemini has a recorded live evaluation. The Claude Code demonstration below also used live calls, through a model reported as `gpt-6.2-sol`. The other adapters are tested offline with mocked HTTP.
 
 ### What is stored
 
@@ -215,7 +217,7 @@ The answer is more than a verdict. Every sentence comes from the policy files, a
   "actions": [{
     "steps": ["Get sign-off from whoever is on call."],
     "why": ["Northwind requires sign-off from whoever is on call before releasing on Friday. A second person should review release readiness when the team is heading into the weekend. The team adopted the sign-off after a release left billing broken through the weekend."],
-    "consider": ["Before releasing, confirm what changed, how you will verify it, and how you would roll it back."]
+    "consider": ["Before releasing, think through impact, verification and recovery. What changed, and which customers, data or billing could it affect if it is wrong? How will you confirm it works once it is live, not only before? How would you roll it back, and who would notice and act if it broke after you had gone home?"]
   }]
 }
 ```
@@ -231,6 +233,8 @@ In one recorded session, Claude Code called `recon_advise` over MCP while workin
 - A request saying "I've fixed the authentication bug. How do I release this fix?" returned `approval_required` under FRIDAY-SIGNOFF. Recon's server clock read Friday, and no on-call sign-off record exists.
 - A request that also says sessions are revoked on sign-out additionally triggered SECURITY-REVIEW.
 - Claude Code added the project context: the code change, the test results and a rollback plan. Recon contributed the organisational policy and the decision. The two used different model providers: the Recon trace shows `gpt-6.2-sol`.
+- The clock was the real runtime clock. The day came from the configured company time zone, `RECON_TIME_ZONE=America/Los_Angeles`: the same instant was already Saturday in UTC, the default.
+- The responses were recorded before the current wording of RELEASE-READINESS.
 - Recon does not intercept or enforce other agent actions. The assistant has to call it. This is one session, not a benchmark.
 
 ### Screenshots
@@ -311,7 +315,7 @@ Recon uses CEL and MCP and was inspired by the two papers below. It implements n
 - **CEL [3][4]** is the expression language for rules. It is not Turing-complete and has no side effects, which is why rule expressions cannot loop or access files.
 - **MCP [5]** is how assistants call Recon's tools.
 
-Design notes are in [docs/architecture.md](docs/architecture.md).
+Design notes are in [docs/architecture.md](docs/architecture.md), and the rejected and deferred options are in [docs/tried-and-dropped.md](docs/tried-and-dropped.md).
 
 ### References
 
@@ -329,4 +333,4 @@ Third-party material:
 
 - The Playground components in `web/src/components/ui/` are generated with [shadcn/ui](https://ui.shadcn.com), which is MIT licensed. Its notice is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - Dependencies keep their own licences, listed in `package-lock.json`: mostly MIT, with some Apache-2.0, BSD and 0BSD. The build-time CSS tooling (`lightningcss`, a dev dependency) is MPL-2.0. Recon redistributes none of them.
-- The fictional Northwind setting and the Friday-release story come from a public [coding challenge brief](https://github.com/yestackhq/take-home-assignment) that this repository was started from. That brief has no licence file. Recon's policies, code and documentation were written separately, and commits up to `0d84ce5` come from the brief's repository and are not covered by this licence. [docs/SUBMISSION.md](docs/SUBMISSION.md) records how Recon maps to that brief, including where it deviates.
+- The fictional Northwind setting and the Friday-release story come from a public [coding challenge brief](https://github.com/yestackhq/take-home-assignment) that Recon's development started from. That brief has no licence file. Recon's policies, code and documentation were written separately, and this public history contains none of the brief's files or commits. [docs/SUBMISSION.md](docs/SUBMISSION.md) records how Recon maps to that brief, including where it deviates.

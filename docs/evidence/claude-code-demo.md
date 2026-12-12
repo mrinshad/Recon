@@ -8,7 +8,10 @@ This page records one session in which Claude Code called Recon through MCP. The
 - **Recon:** the `recon_advise` MCP tool, over stdio. The trace in the response shows the Recon server ran its model step with `gpt-6.2-sol`. Claude Code runs on a different provider, so the two parts used different models.
 - **Recon server build:** not recorded in the session. The response does not say which checkout the server ran from.
 - **Approval source:** none (`"approvals": "no_integration"` in the trace). Recon had no record of any sign-off or security review.
-- **Clock:** the Recon server's clock, read at `2026-12-12T06:55` UTC, which is Friday in `America/Los_Angeles`.
+- **Clock:** the Recon server's real runtime clock, not a fixture (`"source": "runtime"`), read at `2026-12-12T06:55` UTC.
+- **Time zone:** `RECON_TIME_ZONE=America/Los_Angeles`, configured as Northwind's company time zone. There it was Friday 11 December, 22:55. In UTC, the default, it was already Saturday, so FRIDAY-SIGNOFF would not have applied by clock.
+- **Policy wording:** the responses show RELEASE-READINESS as it read then. The policy has since been expanded.
+- **Verification:** both JSON blocks were compared with the Claude Code session log and match character for character. The log itself is not published.
 
 ## What the employee did not say
 
