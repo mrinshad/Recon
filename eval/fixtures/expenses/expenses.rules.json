@@ -1,0 +1,114 @@
+{
+ "EXPENSE-APPROVAL": {
+  "kind": "mandatory",
+  "topics": [
+   "expenses"
+  ],
+  "facts": {
+   "incurs_expense": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the action spend company money?"
+   },
+   "expense_amounts": {
+    "type": "list<int>",
+    "source": "request",
+    "ask": "What is each separate expense in USD? One number per expense."
+   },
+   "manager_approval": {
+    "type": "bool",
+    "source": "trusted",
+    "resolve": {
+     "from": "record",
+     "name": "manager_approval",
+     "scope": [
+      "employee"
+     ]
+    }
+   }
+  },
+  "applies": "incurs_expense && expense_amounts.exists(a, a > 500)",
+  "requires": [
+   {
+    "id": "manager_approval",
+    "label": "Prior manager approval",
+    "satisfied": "manager_approval"
+   }
+  ],
+  "examples": [
+   {
+    "name": "800 USD applies",
+    "facts": {
+     "incurs_expense": true,
+     "expense_amounts": [
+      800
+     ]
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "two 300 USD expenses do not",
+    "facts": {
+     "incurs_expense": true,
+     "expense_amounts": [
+      300,
+      300
+     ]
+    },
+    "expect": {
+     "applies": false
+    }
+   },
+   {
+    "name": "amount not stated is unknown",
+    "facts": {
+     "incurs_expense": true
+    },
+    "expect": {
+     "applies": "unknown",
+     "missing": [
+      "expense_amounts"
+     ]
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "fixture-reviewer",
+   "hash": "831e21a30b4167d5"
+  }
+ },
+ "EXPENSE-RECEIPTS": {
+  "kind": "advisory",
+  "topics": [
+   "expenses"
+  ],
+  "applies": "incurs_expense",
+  "examples": [
+   {
+    "name": "any expense",
+    "facts": {
+     "incurs_expense": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "no expense",
+    "facts": {
+     "incurs_expense": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "fixture-reviewer",
+   "hash": "5174621fd2026cb0"
+  }
+ }
+}

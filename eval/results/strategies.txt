@@ -1,0 +1,79 @@
+== 1. oracle: perfect extraction ==
+
+perfect  (drop 0, flip 0, spurious 0; 1 trial(s) x 44 cases)
+strategy   correct   silent-miss   unnecessary-question   over-trigger
+closed       95.5%          2.3%                   0.0%           2.3%
+open         63.6%          0.0%                  36.4%           0.0%
+typed       100.0%          0.0%                   0.0%           0.0%
+screened    100.0%          0.0%                   0.0%           0.0%
+
+== 2. fault injection ==
+
+omit true facts at 5%  (drop 0.05, flip 0, spurious 0; 200 trial(s) x 44 cases)
+strategy   correct   silent-miss   unnecessary-question   over-trigger
+closed       91.1%          5.4%                   1.0%           2.5%
+open         60.9%          0.0%                  38.9%           0.1%
+typed        95.4%          3.2%                   1.3%           0.1%
+screened     95.2%          0.0%                   4.7%           0.1%
+
+omit true facts at 10%  (drop 0.1, flip 0, spurious 0; 200 trial(s) x 44 cases)
+strategy   correct   silent-miss   unnecessary-question   over-trigger
+closed       86.8%          8.8%                   2.0%           2.4%
+open         58.0%          0.0%                  41.8%           0.2%
+typed        90.9%          6.5%                   2.4%           0.2%
+screened     90.7%          0.0%                   9.1%           0.2%
+
+omit true facts at 20%  (drop 0.2, flip 0, spurious 0; 200 trial(s) x 44 cases)
+strategy   correct   silent-miss   unnecessary-question   over-trigger
+closed       78.4%         16.2%                   3.1%           2.2%
+open         51.8%          0.2%                  47.8%           0.2%
+typed        81.8%         14.0%                   3.9%           0.2%
+screened     81.4%          0.1%                  18.2%           0.2%
+
+misread true as false at 5%  (drop 0, flip 0.05, spurious 0; 200 trial(s) x 44 cases)
+strategy   correct   silent-miss   unnecessary-question   over-trigger
+closed       91.9%          5.6%                   0.1%           2.4%
+open         61.2%          0.0%                  38.6%           0.3%
+typed        96.2%          3.4%                   0.1%           0.3%
+screened     96.2%          3.5%                   0.1%           0.3%
+
+misread true as false at 10%  (drop 0, flip 0.1, spurious 0; 200 trial(s) x 44 cases)
+strategy   correct   silent-miss   unnecessary-question   over-trigger
+closed       88.5%          9.1%                   0.1%           2.3%
+open         58.6%          0.0%                  41.0%           0.4%
+typed        92.5%          6.9%                   0.1%           0.4%
+screened     92.5%          6.9%                   0.1%           0.4%
+
+misread true as false at 20%  (drop 0, flip 0.2, spurious 0; 200 trial(s) x 44 cases)
+strategy   correct   silent-miss   unnecessary-question   over-trigger
+closed       82.4%         14.9%                   0.3%           2.3%
+open         54.1%          0.1%                  45.3%           0.6%
+typed        86.0%         13.1%                   0.3%           0.6%
+screened     86.0%         13.1%                   0.3%           0.6%
+
+spurious activity at 5%  (drop 0, flip 0, spurious 0.05; 200 trial(s) x 44 cases)
+strategy   correct   silent-miss   unnecessary-question   over-trigger
+closed       52.5%          0.9%                   1.3%          45.3%
+open         44.9%          0.0%                  15.4%          39.8%
+typed        55.1%          0.0%                   2.9%          42.1%
+screened     55.1%          0.0%                   2.9%          42.1%
+
+combined 10% omit + 5% misread + 2% spurious  (drop 0.1, flip 0.05, spurious 0.02; 200 trial(s) x 44 cases)
+strategy   correct   silent-miss   unnecessary-question   over-trigger
+closed       65.9%          7.8%                   2.3%          24.0%
+open         49.2%          0.4%                  30.6%          19.8%
+typed        68.7%          6.4%                   3.7%          21.2%
+screened     68.6%          2.3%                   7.9%          21.1%
+
+== 3. extraction output size (estimated tokens = JSON chars / 4) ==
+sparse (true facts only): 39 avg, 86 max
+dense  (every gating question answered): 451 avg, 833 max
+
+== 4. extraction prompt size ==
+questions: 44 (40 gating)
+prompt: 8101 chars, about 2025 tokens, no policy text
+for comparison, the 47 policy statements alone are 8415 chars, about 2104 tokens
+
+== 5. performance ==
+load + lint + run all rule examples: 2.1 ms for 47 policies (36 executable)
+evaluate: 8800 requests in 589 ms, 67 us each

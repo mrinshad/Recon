@@ -1,0 +1,2032 @@
+{
+ "FRIDAY-SIGNOFF": {
+  "kind": "mandatory",
+  "topics": [
+   "release"
+  ],
+  "facts": {
+   "releasing": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Is the action a software release or deployment to production?"
+   },
+   "weekday": {
+    "type": "string",
+    "source": "trusted",
+    "resolve": {
+     "from": "context",
+     "key": "weekday"
+    }
+   },
+   "on_call_signoff": {
+    "type": "bool",
+    "source": "trusted",
+    "resolve": {
+     "from": "record",
+     "name": "on_call",
+     "scope": [
+      "release",
+      "environment"
+     ]
+    }
+   },
+   "on_call_claimed": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the request say the on-call person has signed off?"
+   },
+   "planned_for_friday": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the request say the release is planned for a Friday?"
+   }
+  },
+  "applies": "releasing && (weekday == 'Fri' || planned_for_friday)",
+  "requires": [
+   {
+    "id": "on_call",
+    "label": "Sign-off from whoever is on call",
+    "satisfied": "on_call_signoff",
+    "claim": "on_call_claimed",
+    "todo": "Get sign-off from whoever is on call."
+   }
+  ],
+  "examples": [
+   {
+    "name": "release on a Friday applies",
+    "facts": {
+     "releasing": true
+    },
+    "expect": {
+     "applies": true
+    },
+    "trusted": {
+     "weekday": "Fri"
+    }
+   },
+   {
+    "name": "release on a Thursday does not apply",
+    "facts": {
+     "releasing": true
+    },
+    "expect": {
+     "applies": false
+    },
+    "trusted": {
+     "weekday": "Thu"
+    }
+   },
+   {
+    "name": "not a release does not apply",
+    "facts": {
+     "releasing": false
+    },
+    "expect": {
+     "applies": false
+    },
+    "trusted": {
+     "weekday": "Fri"
+    }
+   },
+   {
+    "name": "unclear whether it is a release",
+    "facts": {
+     "releasing": null
+    },
+    "expect": {
+     "applies": "unknown",
+     "missing": [
+      "releasing"
+     ]
+    },
+    "trusted": {
+     "weekday": "Fri"
+    }
+   },
+   {
+    "name": "a release planned for a Friday applies even on a Thursday",
+    "facts": {
+     "releasing": true,
+     "planned_for_friday": true
+    },
+    "expect": {
+     "applies": true
+    },
+    "trusted": {
+     "weekday": "Thu"
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "e3cfc7849c8ba750"
+  }
+ },
+ "INCIDENT-RELEASE": {
+  "kind": "mandatory",
+  "topics": [
+   "incident"
+  ],
+  "facts": {
+   "emergency": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Is the release described as an emergency or incident-recovery release?"
+   },
+   "incident_commander_approval": {
+    "type": "bool",
+    "source": "trusted",
+    "resolve": {
+     "from": "record",
+     "name": "incident_commander",
+     "scope": [
+      "release",
+      "environment"
+     ]
+    }
+   },
+   "incident_claimed": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the request say the incident commander approved it?"
+   }
+  },
+  "applies": "releasing && emergency",
+  "requires": [
+   {
+    "id": "incident_commander",
+    "label": "Incident commander approval for this build and environment",
+    "satisfied": "incident_commander_approval",
+    "claim": "incident_claimed",
+    "todo": "Get approval from the incident commander for this build and environment."
+   }
+  ],
+  "examples": [
+   {
+    "name": "emergency release applies",
+    "facts": {
+     "releasing": true,
+     "emergency": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "routine release does not apply",
+    "facts": {
+     "releasing": true,
+     "emergency": false
+    },
+    "expect": {
+     "applies": false
+    }
+   },
+   {
+    "name": "emergency that is not a release does not apply",
+    "facts": {
+     "releasing": false,
+     "emergency": true
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "491dd93e966cbb24"
+  }
+ },
+ "INCIDENT-FRIDAY-EXCEPTION": {
+  "kind": "exception",
+  "topics": [
+   "incident"
+  ],
+  "exceptionTo": [
+   "FRIDAY-SIGNOFF"
+  ],
+  "waives": [
+   "on_call"
+  ],
+  "applies": "releasing && emergency",
+  "requires": [
+   {
+    "id": "incident_commander",
+    "label": "Verified incident commander approval for this build and environment",
+    "satisfied": "incident_commander_approval",
+    "todo": "Get verified approval from the incident commander for this build and environment."
+   }
+  ],
+  "examples": [
+   {
+    "name": "emergency release makes the exception available",
+    "facts": {
+     "releasing": true,
+     "emergency": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "routine release does not",
+    "facts": {
+     "releasing": true,
+     "emergency": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "841db9f858e50601"
+  }
+ },
+ "SECURITY-REVIEW": {
+  "kind": "mandatory",
+  "topics": [
+   "security"
+  ],
+  "facts": {
+   "changes_auth": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the release change authentication or session-validation behaviour? A bug fix described only as an authentication bug does not by itself count."
+   },
+   "security_review_done": {
+    "type": "bool",
+    "source": "trusted",
+    "resolve": {
+     "from": "record",
+     "name": "security_review",
+     "scope": [
+      "release",
+      "environment"
+     ]
+    }
+   },
+   "security_review_claimed": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the request say a security review was done?"
+   }
+  },
+  "applies": "releasing && changes_auth",
+  "requires": [
+   {
+    "id": "security_review",
+    "label": "Security review for this exact build and environment",
+    "satisfied": "security_review_done",
+    "claim": "security_review_claimed",
+    "todo": "Get a security review for this exact build and environment."
+   }
+  ],
+  "examples": [
+   {
+    "name": "auth-changing release applies",
+    "facts": {
+     "releasing": true,
+     "changes_auth": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "release without auth change does not apply",
+    "facts": {
+     "releasing": true,
+     "changes_auth": false
+    },
+    "expect": {
+     "applies": false
+    }
+   },
+   {
+    "name": "unclear auth impact is unknown",
+    "facts": {
+     "releasing": true,
+     "changes_auth": null
+    },
+    "expect": {
+     "applies": "unknown",
+     "missing": [
+      "changes_auth"
+     ]
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "e9f8211ffe4a4617"
+  }
+ },
+ "MIGRATION-BACKUP": {
+  "kind": "mandatory",
+  "topics": [
+   "database"
+  ],
+  "facts": {
+   "destructive_migration": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the release contain a destructive database migration (dropping or deleting tables, columns or data)? Answer null if unclear."
+   },
+   "backup_verified": {
+    "type": "bool",
+    "source": "trusted",
+    "resolve": {
+     "from": "record",
+     "name": "backup",
+     "scope": [
+      "release",
+      "environment"
+     ]
+    }
+   },
+   "backup_claimed": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the request say a backup was verified?"
+   }
+  },
+  "applies": "releasing && destructive_migration",
+  "requires": [
+   {
+    "id": "backup",
+    "label": "Verified backup for this exact build and environment, taken before the migration",
+    "satisfied": "backup_verified",
+    "claim": "backup_claimed",
+    "todo": "Take and verify a backup for this exact build and environment before the migration."
+   }
+  ],
+  "examples": [
+   {
+    "name": "destructive migration applies",
+    "facts": {
+     "releasing": true,
+     "destructive_migration": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "additive migration does not",
+    "facts": {
+     "releasing": true,
+     "destructive_migration": false
+    },
+    "expect": {
+     "applies": false
+    }
+   },
+   {
+    "name": "uncertain destructive change is unknown",
+    "facts": {
+     "releasing": true,
+     "destructive_migration": null
+    },
+    "expect": {
+     "applies": "unknown",
+     "missing": [
+      "destructive_migration"
+     ]
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "28c27261fd4139c0"
+  }
+ },
+ "DATA-SHARING": {
+  "kind": "mandatory",
+  "topics": [
+   "data-privacy"
+  ],
+  "facts": {
+   "transfers_customer_data": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Is customer data sent to an external service or third party? Deleting, anonymising, copying locally or generating synthetic data is not a transfer."
+   },
+   "destination": {
+    "type": "string",
+    "source": "request",
+    "ask": "Which external service receives the customer data?"
+   },
+   "destination_status": {
+    "type": "string",
+    "source": "trusted",
+    "ask": "Is that destination an approved service? Recon has no record for it.",
+    "resolve": {
+     "from": "lookup",
+     "map": "destinations",
+     "by": "destination"
+    }
+   },
+   "destination_stated_unapproved": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the request say the destination is not approved?"
+   }
+  },
+  "applies": "transfers_customer_data",
+  "prohibits": [
+   {
+    "label": "Customer data may not be sent to an unapproved service",
+    "when": "destination_stated_unapproved || destination_status == 'unapproved'"
+   }
+  ],
+  "requires": [
+   {
+    "id": "approved_destination",
+    "label": "Destination is an approved service",
+    "satisfied": "destination_status == 'approved'",
+    "todo": "Confirm that the destination is an approved service."
+   }
+  ],
+  "examples": [
+   {
+    "name": "external transfer applies",
+    "facts": {
+     "transfers_customer_data": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "local copy is not a transfer",
+    "facts": {
+     "transfers_customer_data": false
+    },
+    "expect": {
+     "applies": false
+    }
+   },
+   {
+    "name": "unclear whether data leaves is unknown",
+    "facts": {
+     "transfers_customer_data": null
+    },
+    "expect": {
+     "applies": "unknown",
+     "missing": [
+      "transfers_customer_data"
+     ]
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "375df1544cd49d48"
+  }
+ },
+ "CUSTOMER-DELETION": {
+  "kind": "mandatory",
+  "topics": [
+   "data-privacy"
+  ],
+  "facts": {
+   "deletes_customer_data": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the action delete customer data on a customer's request?"
+   },
+   "identity_verified": {
+    "type": "bool",
+    "source": "trusted",
+    "resolve": {
+     "from": "record",
+     "name": "identity_verified",
+     "scope": [
+      "customer"
+     ]
+    }
+   },
+   "deletion_obligations_confirmed": {
+    "type": "bool",
+    "source": "trusted",
+    "resolve": {
+     "from": "record",
+     "name": "deletion_obligations",
+     "scope": [
+      "customer"
+     ]
+    }
+   }
+  },
+  "applies": "deletes_customer_data",
+  "requires": [
+   {
+    "id": "identity",
+    "label": "Customer identity verified",
+    "satisfied": "identity_verified",
+    "todo": "Verify the customer's identity."
+   },
+   {
+    "id": "deletion_obligations",
+    "label": "Applicable deletion obligations confirmed",
+    "satisfied": "deletion_obligations_confirmed",
+    "todo": "Confirm which deletion obligations apply."
+   }
+  ],
+  "examples": [
+   {
+    "name": "deleting customer data applies",
+    "facts": {
+     "deletes_customer_data": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "anonymising does not",
+    "facts": {
+     "deletes_customer_data": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "b67c11c1ba7e65cc"
+  }
+ },
+ "INTERNATIONAL-REMOTE-WORK": {
+  "kind": "mandatory",
+  "topics": [
+   "remote-work"
+  ],
+  "facts": {
+   "works_abroad": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Will the employee work from another country?"
+   },
+   "abroad_periods": {
+    "type": "list<int>",
+    "source": "request",
+    "ask": "How many consecutive days will each separate stay abroad last?"
+   },
+   "hr_approval": {
+    "type": "bool",
+    "source": "trusted",
+    "resolve": {
+     "from": "record",
+     "name": "hr_approval",
+     "scope": [
+      "employee"
+     ]
+    }
+   },
+   "infosec_approval": {
+    "type": "bool",
+    "source": "trusted",
+    "resolve": {
+     "from": "record",
+     "name": "infosec_approval",
+     "scope": [
+      "employee"
+     ]
+    }
+   }
+  },
+  "applies": "works_abroad && abroad_periods.exists(p, p > 10)",
+  "requires": [
+   {
+    "id": "hr_approval",
+    "label": "HR approval",
+    "satisfied": "hr_approval",
+    "todo": "Get HR approval."
+   },
+   {
+    "id": "infosec_approval",
+    "label": "Information security approval",
+    "satisfied": "infosec_approval",
+    "todo": "Get information security approval."
+   }
+  ],
+  "examples": [
+   {
+    "name": "25 days abroad applies",
+    "facts": {
+     "works_abroad": true,
+     "abroad_periods": [
+      25
+     ]
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "two separate 6-day stays do not",
+    "facts": {
+     "works_abroad": true,
+     "abroad_periods": [
+      6,
+      6
+     ]
+    },
+    "expect": {
+     "applies": false
+    }
+   },
+   {
+    "name": "exactly 10 days does not",
+    "facts": {
+     "works_abroad": true,
+     "abroad_periods": [
+      10
+     ]
+    },
+    "expect": {
+     "applies": false
+    }
+   },
+   {
+    "name": "days not stated is unknown",
+    "facts": {
+     "works_abroad": true
+    },
+    "expect": {
+     "applies": "unknown",
+     "missing": [
+      "abroad_periods"
+     ]
+    }
+   },
+   {
+    "name": "not working abroad does not apply",
+    "facts": {
+     "works_abroad": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "8794d4b5dab2226f"
+  }
+ },
+ "PUBLIC-WIFI": {
+  "kind": "mandatory",
+  "topics": [
+   "remote-work"
+  ],
+  "facts": {
+   "uses_public_wifi": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Will the employee use public Wi-Fi?"
+   },
+   "accesses_internal_systems": {
+    "type": "bool",
+    "source": "request",
+    "ask": "Will the employee access internal company systems?"
+   }
+  },
+  "applies": "uses_public_wifi && accesses_internal_systems",
+  "obligations": [
+   "Use the approved corporate VPN."
+  ],
+  "examples": [
+   {
+    "name": "public Wi-Fi to internal systems applies",
+    "facts": {
+     "uses_public_wifi": true,
+     "accesses_internal_systems": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "public Wi-Fi without internal access does not",
+    "facts": {
+     "uses_public_wifi": true,
+     "accesses_internal_systems": false
+    },
+    "expect": {
+     "applies": false
+    }
+   },
+   {
+    "name": "internal access not stated is unknown",
+    "facts": {
+     "uses_public_wifi": true
+    },
+    "expect": {
+     "applies": "unknown",
+     "missing": [
+      "accesses_internal_systems"
+     ]
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "1f634523663ba808"
+  }
+ },
+ "AI-SECRET-EXPOSURE": {
+  "kind": "mandatory",
+  "topics": [
+   "ai-usage"
+  ],
+  "facts": {
+   "submits_secret_to_ai": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the request submit active production credentials, private keys or authentication tokens to an AI assistant?"
+   }
+  },
+  "applies": "submits_secret_to_ai",
+  "prohibits": [
+   {
+    "label": "Active production secrets may not be submitted to AI assistants, including approved services",
+    "when": "true"
+   }
+  ],
+  "examples": [
+   {
+    "name": "pasting a production key into an assistant applies",
+    "facts": {
+     "submits_secret_to_ai": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "asking how to store keys does not",
+    "facts": {
+     "submits_secret_to_ai": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "44697a00b02541a4"
+  }
+ },
+ "ROLLBACK-PRACTICE": {
+  "kind": "advisory",
+  "topics": [
+   "release"
+  ],
+  "facts": {
+   "rolls_back": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Is the action a rollback of a release?"
+   }
+  },
+  "applies": "rolls_back",
+  "examples": [
+   {
+    "name": "rollback applies",
+    "facts": {
+     "rolls_back": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "non-rollback does not",
+    "facts": {
+     "rolls_back": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "dee45650591e718a"
+  }
+ },
+ "LEAST-PRIVILEGE": {
+  "kind": "advisory",
+  "topics": [
+   "security"
+  ],
+  "facts": {
+   "requests_admin_access": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the action ask for administrative or broad access?"
+   }
+  },
+  "applies": "requests_admin_access",
+  "examples": [
+   {
+    "name": "admin access applies",
+    "facts": {
+     "requests_admin_access": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "narrow access does not",
+    "facts": {
+     "requests_admin_access": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "2160488ec020e2c4"
+  }
+ },
+ "SENSITIVE-LOGGING": {
+  "kind": "mandatory",
+  "topics": [
+   "data-privacy"
+  ],
+  "facts": {
+   "logs_sensitive_data": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Will application logs contain passwords, authentication tokens, payment credentials or unnecessary personal information about customers?"
+   }
+  },
+  "applies": "logs_sensitive_data",
+  "prohibits": [
+   {
+    "label": "Application logs may not contain passwords, tokens, payment credentials or unnecessary customer personal information",
+    "when": "true"
+   }
+  ],
+  "examples": [
+   {
+    "name": "applies when true",
+    "facts": {
+     "logs_sensitive_data": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "does not apply when false",
+    "facts": {
+     "logs_sensitive_data": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "a5fd3c9d54a9d889"
+  }
+ },
+ "CREDENTIAL-SHARING": {
+  "kind": "mandatory",
+  "topics": [
+   "security"
+  ],
+  "facts": {
+   "shares_credentials": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the request share a password, API key, session token or personal access credential with another employee or an outside party?"
+   }
+  },
+  "applies": "shares_credentials",
+  "prohibits": [
+   {
+    "label": "Credentials may not be shared with other employees or external parties",
+    "when": "true"
+   }
+  ],
+  "examples": [
+   {
+    "name": "applies when true",
+    "facts": {
+     "shares_credentials": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "does not apply when false",
+    "facts": {
+     "shares_credentials": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "86ecb9bf9c4b6581"
+  }
+ },
+ "SECRET-STORAGE": {
+  "kind": "mandatory",
+  "topics": [
+   "security"
+  ],
+  "facts": {
+   "stores_secret_unsafely": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the request put a production credential in source code, documentation, a chat message or an application log?"
+   }
+  },
+  "applies": "stores_secret_unsafely",
+  "prohibits": [
+   {
+    "label": "Production credentials must be kept in an approved secret-management system",
+    "when": "true"
+   }
+  ],
+  "examples": [
+   {
+    "name": "applies when true",
+    "facts": {
+     "stores_secret_unsafely": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "does not apply when false",
+    "facts": {
+     "stores_secret_unsafely": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "6d27a62dbdeb004e"
+  }
+ },
+ "AUTHENTICATION-BYPASS": {
+  "kind": "mandatory",
+  "topics": [
+   "security"
+  ],
+  "facts": {
+   "disables_auth_controls": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the action disable authentication or authorization controls in a shared or production environment?"
+   }
+  },
+  "applies": "disables_auth_controls",
+  "prohibits": [
+   {
+    "label": "Authentication and authorization controls may not be disabled in shared or production environments",
+    "when": "true"
+   }
+  ],
+  "examples": [
+   {
+    "name": "applies when true",
+    "facts": {
+     "disables_auth_controls": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "does not apply when false",
+    "facts": {
+     "disables_auth_controls": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "7bddae00f14f6d93"
+  }
+ },
+ "PRODUCTION-TEST-DATA": {
+  "kind": "mandatory",
+  "topics": [
+   "data-privacy"
+  ],
+  "facts": {
+   "copies_production_data_to_test": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the action copy identifiable production customer data into a development or testing environment? Anonymised or synthetic data does not count."
+   }
+  },
+  "applies": "copies_production_data_to_test",
+  "prohibits": [
+   {
+    "label": "Identifiable production customer data may not be copied into development or testing environments",
+    "when": "true"
+   }
+  ],
+  "examples": [
+   {
+    "name": "applies when true",
+    "facts": {
+     "copies_production_data_to_test": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "does not apply when false",
+    "facts": {
+     "copies_production_data_to_test": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "9f07c45bb05220af"
+  }
+ },
+ "INCIDENT-EVIDENCE": {
+  "kind": "mandatory",
+  "topics": [
+   "incident"
+  ],
+  "facts": {
+   "destroys_incident_evidence": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the action delete or overwrite logs, timestamps or investigation records during an active incident?"
+   }
+  },
+  "applies": "destroys_incident_evidence",
+  "prohibits": [
+   {
+    "label": "Incident evidence must be preserved",
+    "when": "true"
+   }
+  ],
+  "examples": [
+   {
+    "name": "applies when true",
+    "facts": {
+     "destroys_incident_evidence": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "does not apply when false",
+    "facts": {
+     "destroys_incident_evidence": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "cba6337766db5df4"
+  }
+ },
+ "BILLING-REVIEW": {
+  "kind": "mandatory",
+  "topics": [
+   "engineering"
+  ],
+  "facts": {
+   "changes_billing": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the change affect payment processing, subscriptions, invoicing or financial calculations?"
+   },
+   "billing_approval_record": {
+    "type": "bool",
+    "source": "trusted",
+    "resolve": {
+     "from": "record",
+     "name": "billing_approval",
+     "scope": [
+      "release",
+      "environment"
+     ]
+    }
+   }
+  },
+  "applies": "changes_billing",
+  "requires": [
+   {
+    "id": "billing_approval",
+    "label": "Approval from the billing team for this build and environment",
+    "satisfied": "billing_approval_record",
+    "todo": "Get approval from the billing team for this build and environment."
+   }
+  ],
+  "examples": [
+   {
+    "name": "applies when true",
+    "facts": {
+     "changes_billing": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "does not apply when false",
+    "facts": {
+     "changes_billing": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "fbed896bc02a736d"
+  }
+ },
+ "PRODUCTION-CONFIG": {
+  "kind": "mandatory",
+  "topics": [
+   "engineering"
+  ],
+  "facts": {
+   "changes_production_config": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the action change production configuration?"
+   },
+   "service_owner_review_record": {
+    "type": "bool",
+    "source": "trusted",
+    "resolve": {
+     "from": "record",
+     "name": "service_owner_review",
+     "scope": [
+      "environment"
+     ]
+    }
+   }
+  },
+  "applies": "changes_production_config",
+  "requires": [
+   {
+    "id": "service_owner_review",
+    "label": "Review by the responsible service owner",
+    "satisfied": "service_owner_review_record",
+    "todo": "Get a review from the responsible service owner."
+   }
+  ],
+  "examples": [
+   {
+    "name": "applies when true",
+    "facts": {
+     "changes_production_config": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "does not apply when false",
+    "facts": {
+     "changes_production_config": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "5f745bf524f6308c"
+  }
+ },
+ "DEPENDENCY-REVIEW": {
+  "kind": "mandatory",
+  "topics": [
+   "engineering"
+  ],
+  "facts": {
+   "adds_dependency": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the change introduce a new third-party dependency into production?"
+   },
+   "dependency_review_record": {
+    "type": "bool",
+    "source": "trusted",
+    "resolve": {
+     "from": "record",
+     "name": "dependency_review",
+     "scope": [
+      "release",
+      "environment"
+     ]
+    }
+   }
+  },
+  "applies": "adds_dependency",
+  "requires": [
+   {
+    "id": "dependency_review",
+    "label": "License and security review of the new dependency",
+    "satisfied": "dependency_review_record",
+    "todo": "Get the new dependency reviewed for license and security."
+   }
+  ],
+  "examples": [
+   {
+    "name": "applies when true",
+    "facts": {
+     "adds_dependency": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "does not apply when false",
+    "facts": {
+     "adds_dependency": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "c635c061a7f13409"
+  }
+ },
+ "CODE-REVIEW": {
+  "kind": "mandatory",
+  "topics": [
+   "engineering"
+  ],
+  "facts": {
+   "changes_protected_branch": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the action change a protected branch, for example by merging or pushing?"
+   },
+   "independent_review_record": {
+    "type": "bool",
+    "source": "trusted",
+    "resolve": {
+     "from": "record",
+     "name": "independent_review",
+     "scope": [
+      "release"
+     ]
+    }
+   }
+  },
+  "applies": "changes_protected_branch",
+  "requires": [
+   {
+    "id": "independent_review",
+    "label": "Approval from a reviewer other than the author",
+    "satisfied": "independent_review_record",
+    "todo": "Get approval from a reviewer other than the author."
+   }
+  ],
+  "examples": [
+   {
+    "name": "applies when true",
+    "facts": {
+     "changes_protected_branch": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "does not apply when false",
+    "facts": {
+     "changes_protected_branch": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "779e2bcdf4082daa"
+  }
+ },
+ "DATABASE-ACCESS": {
+  "kind": "mandatory",
+  "topics": [
+   "infrastructure"
+  ],
+  "facts": {
+   "accesses_production_database": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the action use direct access to a production database?"
+   },
+   "database_owner_authorization_record": {
+    "type": "bool",
+    "source": "trusted",
+    "resolve": {
+     "from": "record",
+     "name": "database_owner_authorization",
+     "scope": [
+      "environment"
+     ]
+    }
+   }
+  },
+  "applies": "accesses_production_database",
+  "requires": [
+   {
+    "id": "database_owner_authorization",
+    "label": "Authorization from the database owner for this operation",
+    "satisfied": "database_owner_authorization_record",
+    "todo": "Get authorization from the database owner for this operation."
+   }
+  ],
+  "examples": [
+   {
+    "name": "applies when true",
+    "facts": {
+     "accesses_production_database": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "does not apply when false",
+    "facts": {
+     "accesses_production_database": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "3fac1c22cdd57066"
+  }
+ },
+ "INFRASTRUCTURE-CHANGE": {
+  "kind": "mandatory",
+  "topics": [
+   "infrastructure"
+  ],
+  "facts": {
+   "changes_infrastructure": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the action change production networking, firewall rules, cloud permissions or infrastructure configuration?"
+   },
+   "infrastructure_approval_record": {
+    "type": "bool",
+    "source": "trusted",
+    "resolve": {
+     "from": "record",
+     "name": "infrastructure_approval",
+     "scope": [
+      "environment"
+     ]
+    }
+   }
+  },
+  "applies": "changes_infrastructure",
+  "requires": [
+   {
+    "id": "infrastructure_approval",
+    "label": "Infrastructure team approval",
+    "satisfied": "infrastructure_approval_record",
+    "todo": "Get approval from the infrastructure team."
+   }
+  ],
+  "examples": [
+   {
+    "name": "applies when true",
+    "facts": {
+     "changes_infrastructure": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "does not apply when false",
+    "facts": {
+     "changes_infrastructure": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "b2b47613d1e49fe9"
+  }
+ },
+ "PRODUCTION-ACCESS": {
+  "kind": "mandatory",
+  "topics": [
+   "security"
+  ],
+  "facts": {
+   "requests_production_access": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the action request or use access to production systems?"
+   },
+   "system_owner_authorization_record": {
+    "type": "bool",
+    "source": "trusted",
+    "resolve": {
+     "from": "record",
+     "name": "system_owner_authorization",
+     "scope": [
+      "environment"
+     ]
+    }
+   }
+  },
+  "applies": "requests_production_access",
+  "requires": [
+   {
+    "id": "system_owner_authorization",
+    "label": "Authorization from the responsible system owner",
+    "satisfied": "system_owner_authorization_record",
+    "todo": "Get authorization from the responsible system owner."
+   }
+  ],
+  "examples": [
+   {
+    "name": "applies when true",
+    "facts": {
+     "requests_production_access": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "does not apply when false",
+    "facts": {
+     "requests_production_access": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "bb50b4602102e9e7"
+  }
+ },
+ "CUSTOMER-DATA-EXPORT": {
+  "kind": "mandatory",
+  "topics": [
+   "data-privacy"
+  ],
+  "facts": {
+   "exports_customer_records": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the action export identifiable customer records?"
+   },
+   "export_authorization_record": {
+    "type": "bool",
+    "source": "trusted",
+    "resolve": {
+     "from": "record",
+     "name": "export_authorization",
+     "scope": [
+      "customer"
+     ]
+    }
+   }
+  },
+  "applies": "exports_customer_records",
+  "requires": [
+   {
+    "id": "export_authorization",
+    "label": "Authorization for this dataset, destination and business purpose",
+    "satisfied": "export_authorization_record",
+    "todo": "Get authorization for this dataset, destination and business purpose."
+   }
+  ],
+  "examples": [
+   {
+    "name": "applies when true",
+    "facts": {
+     "exports_customer_records": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "does not apply when false",
+    "facts": {
+     "exports_customer_records": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "30c134c02db9360b"
+  }
+ },
+ "BREAKING-CHANGES": {
+  "kind": "mandatory",
+  "topics": [
+   "engineering"
+  ],
+  "facts": {
+   "breaking_api_change": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the release contain a breaking API change?"
+   }
+  },
+  "applies": "breaking_api_change",
+  "obligations": [
+   "Document a migration plan and notify affected consumers before release."
+  ],
+  "examples": [
+   {
+    "name": "applies when true",
+    "facts": {
+     "breaking_api_change": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "does not apply when false",
+    "facts": {
+     "breaking_api_change": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "04de1eacc85a2ad2"
+  }
+ },
+ "BULK-DATA-UPDATE": {
+  "kind": "mandatory",
+  "topics": [
+   "infrastructure"
+  ],
+  "facts": {
+   "bulk_production_update": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the action modify many production records in one operation?"
+   }
+  },
+  "applies": "bulk_production_update",
+  "obligations": [
+   "Review the affected records and document a recovery procedure before running the update."
+  ],
+  "examples": [
+   {
+    "name": "applies when true",
+    "facts": {
+     "bulk_production_update": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "does not apply when false",
+    "facts": {
+     "bulk_production_update": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "3a1c5c71aafa96df"
+  }
+ },
+ "TEMPORARY-ACCESS": {
+  "kind": "mandatory",
+  "topics": [
+   "security"
+  ],
+  "facts": {
+   "grants_temporary_privileges": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the action grant temporary elevated privileges?"
+   }
+  },
+  "applies": "grants_temporary_privileges",
+  "obligations": [
+   "Give the elevated access a defined purpose and an expiration; expired authorization does not count."
+  ],
+  "examples": [
+   {
+    "name": "applies when true",
+    "facts": {
+     "grants_temporary_privileges": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "does not apply when false",
+    "facts": {
+     "grants_temporary_privileges": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "e7a902b143d874dd"
+  }
+ },
+ "INCIDENT-COMMUNICATION": {
+  "kind": "mandatory",
+  "topics": [
+   "incident"
+  ],
+  "facts": {
+   "incident_affects_critical_service": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Is there an active incident affecting billing, authentication, customer data or service availability?"
+   }
+  },
+  "applies": "incident_affects_critical_service",
+  "obligations": [
+   "Tell the responsible incident team through the approved internal channels."
+  ],
+  "examples": [
+   {
+    "name": "applies when true",
+    "facts": {
+     "incident_affects_critical_service": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "does not apply when false",
+    "facts": {
+     "incident_affects_critical_service": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "1fc63b4a3c098fe1"
+  }
+ },
+ "BACKUP-RETENTION": {
+  "kind": "mandatory",
+  "topics": [
+   "infrastructure"
+  ],
+  "facts": {
+   "deletes_production_backup": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the action delete a production backup?"
+   },
+   "retention_expired": {
+    "type": "bool",
+    "source": "request",
+    "ask": "Has the backup's retention period already expired?"
+   },
+   "retention_exception": {
+    "type": "bool",
+    "source": "trusted",
+    "resolve": {
+     "from": "record",
+     "name": "retention_exception",
+     "scope": [
+      "environment"
+     ]
+    }
+   }
+  },
+  "applies": "deletes_production_backup",
+  "prohibits": [
+   {
+    "label": "A production backup may not be deleted before its retention period ends without an authorized replacement or exception",
+    "when": "!retention_expired && !retention_exception"
+   }
+  ],
+  "examples": [
+   {
+    "name": "deleting a backup applies",
+    "facts": {
+     "deletes_production_backup": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "no backup deletion does not",
+    "facts": {
+     "deletes_production_backup": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "83e59febd46ea028"
+  }
+ },
+ "FEATURE-FLAGS": {
+  "kind": "advisory",
+  "topics": [
+   "engineering"
+  ],
+  "facts": {
+   "significant_customer_impact_change": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the release change something with significant customer impact?"
+   }
+  },
+  "applies": "significant_customer_impact_change",
+  "examples": [
+   {
+    "name": "applies when true",
+    "facts": {
+     "significant_customer_impact_change": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "does not apply when false",
+    "facts": {
+     "significant_customer_impact_change": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "0d484b58b40c7ef1"
+  }
+ },
+ "TECHNICAL-DEBT": {
+  "kind": "advisory",
+  "topics": [
+   "engineering"
+  ],
+  "facts": {
+   "temporary_workaround": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the change introduce a temporary workaround?"
+   }
+  },
+  "applies": "temporary_workaround",
+  "examples": [
+   {
+    "name": "applies when true",
+    "facts": {
+     "temporary_workaround": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "does not apply when false",
+    "facts": {
+     "temporary_workaround": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "ce282598be1db515"
+  }
+ },
+ "DATABASE-PERFORMANCE": {
+  "kind": "advisory",
+  "topics": [
+   "infrastructure"
+  ],
+  "facts": {
+   "adds_expensive_query": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Does the change introduce an expensive production query?"
+   }
+  },
+  "applies": "adds_expensive_query",
+  "examples": [
+   {
+    "name": "applies when true",
+    "facts": {
+     "adds_expensive_query": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "does not apply when false",
+    "facts": {
+     "adds_expensive_query": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "e413c02f3655e01a"
+  }
+ },
+ "AI-OUTPUT-VERIFICATION": {
+  "kind": "advisory",
+  "topics": [
+   "ai-usage"
+  ],
+  "facts": {
+   "relies_on_ai_output": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Will the person rely on an AI-generated technical recommendation, financial calculation or security conclusion?"
+   }
+  },
+  "applies": "relies_on_ai_output",
+  "examples": [
+   {
+    "name": "applies when true",
+    "facts": {
+     "relies_on_ai_output": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "does not apply when false",
+    "facts": {
+     "relies_on_ai_output": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "2859b8f23266fd9d"
+  }
+ },
+ "RELEASE-READINESS": {
+  "kind": "advisory",
+  "topics": [
+   "release"
+  ],
+  "applies": "releasing",
+  "examples": [
+   {
+    "name": "any release",
+    "facts": {
+     "releasing": true
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "not a release",
+    "facts": {
+     "releasing": false
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "Recon maintainers",
+   "hash": "6c4a3b5fa39f40ed"
+  }
+ }
+}

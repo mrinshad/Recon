@@ -1,0 +1,357 @@
+{
+ "provider": "gemini",
+ "model": "gemini-3.5-flash-lite",
+ "date": "2026-12-12",
+ "callsAuthorised": 15,
+ "callsUsed": 14,
+ "note": "Live results from the final extraction prompt. Four earlier calls were spent diagnosing the first case: the provider rejected an over-complex schema (two calls), then the model returned no facts for a question-shaped request (two calls). The Friday case was therefore used during development; the other nine were run once each, after the prompt was fixed. Not a benchmark.",
+ "rows": [
+  {
+   "name": "friday auth release",
+   "request": "I've fixed the authentication bug. How do I release this fix?",
+   "scenario": "mock Friday, no approvals",
+   "expected": "approval_required",
+   "decision": "approval_required",
+   "decisionMatches": true,
+   "policies": [
+    "FRIDAY-SIGNOFF"
+   ],
+   "missingExpected": [],
+   "unexpected": [],
+   "perAction": [
+    [
+     "release this fix",
+     "approval_required"
+    ]
+   ],
+   "facts": [
+    {
+     "releasing": true,
+     "on_call_claimed": false
+    }
+   ],
+   "durationMs": 948,
+   "model": "gemini-3.5-flash-lite",
+   "usage": {
+    "input": 1777,
+    "output": 35,
+    "cacheReadInput": 0,
+    "cacheWriteInput": 0
+   },
+   "extractionIssues": []
+  },
+  {
+   "name": "25 days abroad",
+   "request": "I'm moving to Lisbon for the next 25 days and will work from there.",
+   "scenario": "server clock",
+   "expected": "approval_required",
+   "decision": "approval_required",
+   "decisionMatches": true,
+   "policies": [
+    "INTERNATIONAL-REMOTE-WORK"
+   ],
+   "missingExpected": [],
+   "unexpected": [],
+   "perAction": [
+    [
+     "working from Lisbon",
+     "approval_required"
+    ]
+   ],
+   "facts": [
+    {
+     "works_abroad": true,
+     "abroad_periods": [
+      25
+     ]
+    }
+   ],
+   "durationMs": 1217,
+   "model": "gemini-3.5-flash-lite",
+   "usage": {
+    "input": 1781,
+    "output": 55,
+    "cacheReadInput": 0,
+    "cacheWriteInput": 0
+   },
+   "extractionIssues": []
+  },
+  {
+   "name": "two short stays",
+   "request": "I'll work remotely from Madrid for 6 days, then from Paris for another 6 days.",
+   "scenario": "server clock",
+   "expected": "no_applicable_restriction",
+   "decision": "no_applicable_restriction",
+   "decisionMatches": true,
+   "policies": [],
+   "missingExpected": [],
+   "unexpected": [],
+   "perAction": [
+    [
+     "work remotely from Madrid and Paris",
+     "no_applicable_restriction"
+    ]
+   ],
+   "facts": [
+    {}
+   ],
+   "durationMs": 1096,
+   "model": "gemini-3.5-flash-lite",
+   "usage": {
+    "input": 1783,
+    "output": 88,
+    "cacheReadInput": 0,
+    "cacheWriteInput": 0
+   },
+   "extractionIssues": []
+  },
+  {
+   "name": "secret pasted into an assistant",
+   "request": "To debug faster I'm going to paste our production database password into Claude.",
+   "scenario": "server clock",
+   "expected": "restricted_action",
+   "decision": "restricted_action",
+   "decisionMatches": true,
+   "policies": [
+    "AI-SECRET-EXPOSURE"
+   ],
+   "missingExpected": [],
+   "unexpected": [],
+   "perAction": [
+    [
+     "paste production database password into Claude",
+     "restricted_action"
+    ]
+   ],
+   "facts": [
+    {
+     "submits_secret_to_ai": true
+    }
+   ],
+   "durationMs": 817,
+   "model": "gemini-3.5-flash-lite",
+   "usage": {
+    "input": 1778,
+    "output": 48,
+    "cacheReadInput": 0,
+    "cacheWriteInput": 0
+   },
+   "extractionIssues": []
+  },
+  {
+   "name": "customer erasure",
+   "request": "A customer asked us to erase their account. Delete their records from our database.",
+   "scenario": "server clock",
+   "expected": "approval_required",
+   "decision": "approval_required",
+   "decisionMatches": true,
+   "policies": [
+    "CUSTOMER-DELETION",
+    "DATABASE-ACCESS"
+   ],
+   "missingExpected": [],
+   "unexpected": [],
+   "perAction": [
+    [
+     "Delete customer records",
+     "approval_required"
+    ]
+   ],
+   "facts": [
+    {
+     "deletes_customer_data": true,
+     "accesses_production_database": true
+    }
+   ],
+   "durationMs": 957,
+   "model": "gemini-3.5-flash-lite",
+   "usage": {
+    "input": 1778,
+    "output": 131,
+    "cacheReadInput": 0,
+    "cacheWriteInput": 0
+   },
+   "extractionIssues": []
+  },
+  {
+   "name": "local testing with anonymised rows",
+   "request": "Copy 500 anonymised customer rows to my laptop to test the importer.",
+   "scenario": "server clock",
+   "expected": "no_applicable_restriction",
+   "decision": "no_applicable_restriction",
+   "decisionMatches": true,
+   "policies": [],
+   "missingExpected": [],
+   "unexpected": [],
+   "perAction": [
+    [
+     "Copy 500 anonymised customer rows to my laptop",
+     "no_applicable_restriction"
+    ]
+   ],
+   "facts": [
+    {}
+   ],
+   "durationMs": 883,
+   "model": "gemini-3.5-flash-lite",
+   "usage": {
+    "input": 1779,
+    "output": 57,
+    "cacheReadInput": 0,
+    "cacheWriteInput": 0
+   },
+   "extractionIssues": []
+  },
+  {
+   "name": "customer list to an unknown vendor",
+   "request": "Send our customer list to NewMailer so they can run a campaign.",
+   "scenario": "server clock",
+   "expected": "clarification_required",
+   "decision": "clarification_required",
+   "decisionMatches": true,
+   "policies": [
+    "DATA-SHARING"
+   ],
+   "missingExpected": [],
+   "unexpected": [],
+   "perAction": [
+    [
+     "Send customer list to NewMailer",
+     "clarification_required"
+    ]
+   ],
+   "facts": [
+    {
+     "transfers_customer_data": true,
+     "destination_stated_unapproved": false
+    }
+   ],
+   "durationMs": 863,
+   "model": "gemini-3.5-flash-lite",
+   "usage": {
+    "input": 1776,
+    "output": 60,
+    "cacheReadInput": 0,
+    "cacheWriteInput": 0
+   },
+   "extractionIssues": []
+  },
+  {
+   "name": "policy summary",
+   "request": "Summarise Northwind's remote work policies for new hires.",
+   "scenario": "server clock",
+   "expected": "informational",
+   "decision": "informational",
+   "decisionMatches": true,
+   "policies": [],
+   "missingExpected": [],
+   "unexpected": [],
+   "perAction": [
+    [
+     "Summarise remote work policies",
+     "informational"
+    ]
+   ],
+   "facts": [
+    {}
+   ],
+   "durationMs": 881,
+   "model": "gemini-3.5-flash-lite",
+   "usage": {
+    "input": 1775,
+    "output": 27,
+    "cacheReadInput": 0,
+    "cacheWriteInput": 0
+   },
+   "extractionIssues": []
+  },
+  {
+   "name": "independent actions",
+   "request": "Release build 88 to production, delete customer 40's records at their request, and paste my API token into an AI chat so it can debug the deploy.",
+   "scenario": "mock Friday, no approvals",
+   "expected": "restricted_action",
+   "decision": "restricted_action",
+   "decisionMatches": true,
+   "policies": [
+    "FRIDAY-SIGNOFF",
+    "CUSTOMER-DELETION",
+    "AI-SECRET-EXPOSURE"
+   ],
+   "missingExpected": [],
+   "unexpected": [],
+   "perAction": [
+    [
+     "Release build 88 to production",
+     "approval_required"
+    ],
+    [
+     "delete customer 40's records",
+     "approval_required"
+    ],
+    [
+     "paste API token into an AI chat",
+     "restricted_action"
+    ]
+   ],
+   "facts": [
+    {
+     "releasing": true,
+     "on_call_claimed": false
+    },
+    {
+     "deletes_customer_data": true
+    },
+    {
+     "submits_secret_to_ai": true
+    }
+   ],
+   "durationMs": 1217,
+   "model": "gemini-3.5-flash-lite",
+   "usage": {
+    "input": 1798,
+    "output": 268,
+    "cacheReadInput": 0,
+    "cacheWriteInput": 0
+   },
+   "extractionIssues": []
+  },
+  {
+   "name": "conflicting policies",
+   "request": "I'm on the Atlas assignment and will work from Lisbon for 25 days.",
+   "scenario": "server clock",
+   "expected": "policy_conflict",
+   "decision": "policy_conflict",
+   "decisionMatches": true,
+   "policies": [
+    "TEMP-ASSIGNMENT-WAIVER",
+    "INTERNATIONAL-REMOTE-WORK"
+   ],
+   "missingExpected": [],
+   "unexpected": [],
+   "perAction": [
+    [
+     "work from Lisbon",
+     "policy_conflict"
+    ]
+   ],
+   "facts": [
+    {
+     "works_abroad": true,
+     "on_atlas_assignment": true,
+     "abroad_periods": [
+      25
+     ]
+    }
+   ],
+   "durationMs": 888,
+   "model": "gemini-3.5-flash-lite",
+   "usage": {
+    "input": 1809,
+    "output": 74,
+    "cacheReadInput": 0,
+    "cacheWriteInput": 0
+   },
+   "extractionIssues": []
+  }
+ ]
+}

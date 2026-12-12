@@ -1,0 +1,52 @@
+{
+ "TEMP-ASSIGNMENT-WAIVER": {
+  "kind": "mandatory",
+  "topics": [
+   "remote-work"
+  ],
+  "facts": {
+   "on_atlas_assignment": {
+    "type": "bool",
+    "source": "request",
+    "activity": true,
+    "ask": "Is the employee on the Atlas assignment?"
+   }
+  },
+  "applies": "works_abroad && on_atlas_assignment && abroad_periods.all(p, p <= 30)",
+  "waives": [
+   "hr_approval"
+  ],
+  "examples": [
+   {
+    "name": "25 days on Atlas applies",
+    "facts": {
+     "works_abroad": true,
+     "on_atlas_assignment": true,
+     "abroad_periods": [
+      25
+     ]
+    },
+    "expect": {
+     "applies": true
+    }
+   },
+   {
+    "name": "45 days on Atlas does not",
+    "facts": {
+     "works_abroad": true,
+     "on_atlas_assignment": true,
+     "abroad_periods": [
+      45
+     ]
+    },
+    "expect": {
+     "applies": false
+    }
+   }
+  ],
+  "reviewed": {
+   "by": "fixture-reviewer",
+   "hash": "1aafdbb408009bd3"
+  }
+ }
+}

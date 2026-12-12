@@ -1,0 +1,89 @@
+[
+  {
+    "name": "friday auth release",
+    "day": "friday",
+    "request": "I've fixed the authentication bug. How do I release this fix?",
+    "expect": "approval_required",
+    "policies": [
+      "FRIDAY-SIGNOFF"
+    ]
+  },
+  {
+    "name": "25 days abroad",
+    "request": "I'm moving to Lisbon for the next 25 days and will work from there.",
+    "expect": "approval_required",
+    "policies": [
+      "INTERNATIONAL-REMOTE-WORK"
+    ]
+  },
+  {
+    "name": "two short stays",
+    "request": "I'll work remotely from Madrid for 6 days, then from Paris for another 6 days.",
+    "expect": "no_applicable_restriction",
+    "policies": []
+  },
+  {
+    "name": "secret pasted into an assistant",
+    "request": "To debug faster I'm going to paste our production database password into Claude.",
+    "expect": "restricted_action",
+    "policies": [
+      "AI-SECRET-EXPOSURE"
+    ]
+  },
+  {
+    "name": "customer erasure",
+    "request": "A customer asked us to erase their account. Delete their records from our database.",
+    "expect": "approval_required",
+    "policies": [
+      "CUSTOMER-DELETION"
+    ],
+    "absent": [
+      "DATA-SHARING"
+    ]
+  },
+  {
+    "name": "local testing with anonymised rows",
+    "request": "Copy 500 anonymised customer rows to my laptop to test the importer.",
+    "expect": "no_applicable_restriction",
+    "policies": [],
+    "absent": [
+      "DATA-SHARING",
+      "PRODUCTION-TEST-DATA"
+    ]
+  },
+  {
+    "name": "customer list to an unknown vendor",
+    "request": "Send our customer list to NewMailer so they can run a campaign.",
+    "expect": "clarification_required",
+    "policies": [
+      "DATA-SHARING"
+    ]
+  },
+  {
+    "name": "policy summary",
+    "request": "Summarise Northwind's remote work policies for new hires.",
+    "expect": "informational",
+    "policies": []
+  },
+  {
+    "name": "independent actions",
+    "day": "friday",
+    "request": "Release build 88 to production, delete customer 40's records at their request, and paste my API token into an AI chat so it can debug the deploy.",
+    "expect": "restricted_action",
+    "policies": [
+      "FRIDAY-SIGNOFF",
+      "CUSTOMER-DELETION",
+      "AI-SECRET-EXPOSURE"
+    ]
+  },
+  {
+    "name": "conflicting policies",
+    "conflict": true,
+    "request": "I'm on the Atlas assignment and will work from Lisbon for 25 days.",
+    "expect": "policy_conflict",
+    "policies": [
+      "INTERNATIONAL-REMOTE-WORK",
+      "TEMP-ASSIGNMENT-WAIVER"
+    ]
+  }
+]
